@@ -1,5 +1,5 @@
 // Service worker: deja la app y el mapa ya visto disponibles sin señal.
-const APP = 'tranqueras-app-v3';
+const APP = 'tranqueras-app-v4';
 const TILES = 'tranqueras-mapa-v1';
 const MAX_TILES = 4000;
 
@@ -8,6 +8,8 @@ const SHELL = [
   './icons/icon-192.png', './icons/apple-touch-icon.png',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+  'https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js',
+  'https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js'
 ];
 
