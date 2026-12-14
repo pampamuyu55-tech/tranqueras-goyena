@@ -1,5 +1,5 @@
 // Service worker: deja la app y el mapa ya visto disponibles sin señal.
-const APP = 'tranqueras-app-v1';
+const APP = 'tranqueras-app-v2';
 const TILES = 'tranqueras-mapa-v1';
 const MAX_TILES = 4000;
 
@@ -38,11 +38,14 @@ self.addEventListener('fetch', e => {
   // Mosaicos del mapa satelital: primero lo guardado, si no, de internet y se guarda
   if(url.hostname === 'server.arcgisonline.com'){
     e.respondWith(caches.open(TILES).then(async c => {
-      const hit = await c.match(req);
+      const key = url.href;
+      const hit = await c.match(key);
       if(hit) return hit;
-      const res = await fetch(req);
-      if(res.ok){ c.put(req, res.clone()); trimTiles(); }
-      return res;
+      try {
+        const res = await fetch(key, {mode:'cors', credentials:'omit'});
+        if(res.ok){ c.put(key, res.clone()); trimTiles(); }
+        return res;
+      } catch(err){ return fetch(req); }
     }));
     return;
   }
