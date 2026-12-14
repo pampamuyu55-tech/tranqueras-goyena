@@ -1,5 +1,5 @@
 // Service worker: deja la app y el mapa ya visto disponibles sin señal.
-const APP = 'tranqueras-app-v2';
+const APP = 'tranqueras-app-v3';
 const TILES = 'tranqueras-mapa-v1';
 const MAX_TILES = 4000;
 
