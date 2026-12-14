@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16191c">
+<title>Tranqueras Goyena</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#16191c;--panel:#22272c;--line:#343b42;--ink:#f3f5f7;--mute:#a4adb6;--red:#e8251a;--gate:#ffc61a;--ok:#2fb56a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:48px;padding:0 16px;font-weight:600}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--gate);outline-offset:2px}
+#map{position:fixed;inset:0;background:#0d0f11}
+header{position:fixed;top:0;left:0;right:0;z-index:1000;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;background:linear-gradient(#16191cf2 70%,#16191c00);display:grid;gap:8px}
+.top{display:flex;align-items:center;gap:10px}
+h1{font:700 20px/1.05 'Inter Tight',sans-serif;margin:0;flex:1}
+h1 small{display:block;font:500 13px Inter;color:var(--mute);margin-top:3px}
+.escudo{width:38px;height:auto;flex:none;filter:drop-shadow(0 1px 3px #0008)}
+.login .escudo{width:96px;margin:0 auto 4px;display:block}
+.count{font:600 13px Inter;background:var(--panel);border:1px solid var(--line);padding:6px 10px;border-radius:99px;color:var(--gate)}
+.search{position:relative}
+.search input{width:100%;height:50px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 14px;font-size:16px}
+#results{position:absolute;top:54px;left:0;right:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:none;max-height:50vh;overflow-y:auto}
+#results button{display:block;width:100%;text-align:left;background:none;border-bottom:1px solid var(--line);border-radius:0;padding:10px 14px}
+#results button span{display:block;font-weight:400;color:var(--mute);font-size:14px}
+.fab{position:fixed;right:12px;z-index:1000;display:grid;gap:10px;bottom:calc(env(safe-area-inset-bottom) + 92px)}
+.fab button{width:56px;height:56px;padding:0;background:var(--panel);border:1px solid var(--line);font-size:13px;line-height:1.1;box-shadow:0 4px 14px #0007}
+.zoom{display:grid;border-radius:12px;overflow:hidden;box-shadow:0 4px 14px #0007}
+.zoom button{border-radius:0;box-shadow:none;display:grid;place-items:center}
+.zoom button+button{border-top:0}
+.zoom svg{width:26px;height:26px;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:1000;padding:10px 12px calc(env(safe-area-inset-bottom) + 12px);display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px;background:linear-gradient(#16191c00,#16191cf2 35%)}
+#btnFire{background:var(--red);color:#fff;font-size:17px;min-height:60px}
+#btnFire.on{background:#fff;color:var(--red)}
+#btnAdd{background:var(--gate);color:#16191c;font-size:16px;min-height:60px}
+.hint{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 132px);z-index:1000;background:var(--red);color:#fff;font-weight:600;text-align:center;padding:12px;border-radius:12px;display:none}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:1100;background:var(--bg);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);max-height:78vh;overflow-y:auto;transform:translateY(105%);transition:transform .22s ease;box-shadow:0 -10px 30px #0008}
+.sheet.open{transform:none}
+.sheet h2{font:700 24px/1.1 'Inter Tight',sans-serif;margin:0 40px 4px 0}
+.sheet .sub{color:var(--mute);margin:0 0 12px}
+.close{position:absolute;top:10px;right:10px;width:44px;height:44px;min-height:44px;padding:0;background:var(--panel);font-size:22px;line-height:1}
+.facts{display:grid;gap:8px;margin:0 0 14px;padding:0;list-style:none}
+.facts li{background:var(--panel);border-radius:10px;padding:10px 12px}
+.facts b{display:block;font-size:13px;color:var(--mute);font-weight:500}
+.facts .warn{color:var(--gate);font-weight:600}
+.acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.go{background:var(--ok);color:#fff;grid-column:1/-1;font-size:18px;min-height:58px;display:flex;align-items:center;justify-content:center;text-decoration:none;border-radius:12px;font-weight:700}
+.sec{background:var(--panel);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;text-decoration:none;border-radius:12px;font-weight:600;min-height:48px}
+.danger{color:#ff8a80}
+.near{display:grid;gap:10px;margin-bottom:12px}
+.near .row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--panel);border-radius:12px;padding:10px 12px}
+.near .n{width:32px;height:32px;border-radius:50%;background:var(--gate);color:#16191c;display:grid;place-items:center;font-weight:700}
+.near .t{font-weight:600}.near .t span{display:block;font-weight:400;color:var(--mute);font-size:14px}
+.near a{background:var(--ok);color:#fff;text-decoration:none;font-weight:700;border-radius:10px;padding:12px 14px}
+form{display:grid;gap:10px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+form input,form textarea,form select{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:16px;color:var(--ink)}
+.pos{font-size:14px;color:var(--mute);background:var(--panel);border-radius:10px;padding:10px 12px}
+.save{background:var(--gate);color:#16191c;font-size:17px;min-height:56px}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 140px);transform:translateX(-50%);z-index:1200;background:#fff;color:#16191c;font-weight:600;padding:10px 16px;border-radius:99px;display:none}
+.gate{width:30px;height:30px;border-radius:8px;background:var(--gate);border:3px solid #16191c;box-shadow:0 2px 6px #000a;display:grid;place-items:center}
+.gate svg{width:18px;height:18px}
+.gate.sel{background:#fff;transform:scale(1.25)}
+.gate.nueva{background:#ff8a1f;border-color:#fff}
+.tag{display:inline-block;background:#ff8a1f;color:#16191c;font-weight:700;font-size:13px;border-radius:99px;padding:2px 10px;margin-left:6px;vertical-align:middle}
+.fire{width:40px;height:40px;border-radius:50%;background:var(--red);border:3px solid #fff;box-shadow:0 0 0 8px #e8251a55;display:grid;place-items:center;animation:p 1.4s infinite}
+@keyframes p{50%{box-shadow:0 0 0 16px #e8251a22}}
+.me{width:18px;height:18px;border-radius:50%;background:#2f8cff;border:3px solid #fff;box-shadow:0 0 0 6px #2f8cff44}
+.leaflet-tooltip.lbl{background:#16191ce6;color:#fff;border:0;font-weight:600;font-size:13px;box-shadow:none;padding:2px 6px}
+.leaflet-tooltip.lbl:before{display:none}
+.leaflet-control-attribution{font-size:10px}
+.acct{min-height:36px;padding:0 12px;background:var(--panel);border:1px solid var(--line);font-size:13px}
+.login{position:fixed;inset:0;z-index:2000;background:var(--bg);display:none;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 40px) 20px 32px}
+.login .box{max-width:420px;margin:0 auto;display:grid;gap:14px}
+.login h2{font:700 32px/1.05 'Inter Tight',sans-serif;margin:0}
+.login p{color:var(--mute);margin:0}
+.tabs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.tabs button{background:var(--panel);border:1px solid var(--line)}
+.tabs button.on{background:var(--gate);color:#16191c;border-color:var(--gate)}
+.err{color:#ff8a80;font-weight:600;min-height:1.2em}
+.okb{background:var(--ok);color:#fff;min-height:44px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+@media(prefers-reduced-motion:reduce){.fire{animation:none}.sheet{transition:none}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<header>
+  <div class="top">
+    <img class="escudo" src="escudo-escuela.png" alt="Escudo de la Escuela Secundaria Agraria N.º 1 de Goyena">
+    <h1>Tranqueras Goyena<small>Bomberos Voluntarios · zona Goyena</small></h1>
+    <span class="count" id="count">0 tranqueras</span>
+    <button class="acct" id="btnCuenta">Cuenta</button>
+  </div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Buscar campo o dueño…" autocomplete="off" aria-label="Buscar campo o dueño">
+    <div id="results"></div>
+  </div>
+</header>
+
+<div class="hint" id="hint">Tocá el mapa donde está el fuego</div>
+<div class="toast" id="toast"></div>
+
+<div class="fab">
+  <div class="zoom">
+    <button id="zIn" aria-label="Acercar" title="Acercar"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6M10 7v6M7 10h6"/></svg></button>
+    <button id="zOut" aria-label="Alejar" title="Alejar"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6M7 10h6"/></svg></button>
+  </div>
+  <button id="btnMe" aria-label="Mi ubicación">Mi<br>lugar</button>
+  <button id="btnZone" aria-label="Ver toda la zona">Toda<br>la zona</button>
+</div>
+
+<div class="bar">
+  <button id="btnFire">Marcar incendio</button>
+  <button id="btnAdd">+ Tranquera</button>
+</div>
+
+<section class="sheet" id="sheet" aria-live="polite">
+  <button class="close" id="close" aria-label="Cerrar">×</button>
+  <div id="sheetBody"></div>
+</section>
+
+<div class="login" id="login"><div class="box" id="loginBox"></div></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+// ---------- Configuración ----------
+const CENTRO = [-37.718, -62.607];       // Goyena
+const RADIO_ZONA = 25000;                 // metros (zona aproximada de trabajo)
+// Supabase (la clave "publishable" es pública a propósito; la seguridad está en la base)
+const SB_URL = 'https://swuehdxnnuhfqqobsvta.supabase.co';
+const SB_KEY = 'sb_publishable_gik8foHNkDPMnvzn1LIm2A_AwJ9mT-m';
+const sb = window.supabase.createClient(SB_URL, SB_KEY);
+const CACHE = 'tranqueras-goyena-cache-v2', OKKEY = 'tranqueras-goyena-ok';
+const FIELDS = 'id,campo,dueno,tel,candado,llave,notas,lat,lng,origen,verificada,updated_at';
+
+// ---------- Datos: base compartida + copia en el celular para cuando no hay señal ----------
+let list = [];
+try { list = JSON.parse(localStorage.getItem(CACHE)) || []; } catch(e){}
+const save = () => { try { localStorage.setItem(CACHE, JSON.stringify(list)); } catch(e){} };
+let me = null;
+
+// ---------- Mapa ----------
+const map = L.map('map',{zoomControl:false,attributionControl:true}).setView(CENTRO, 12);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+  {maxZoom:19, maxNativeZoom:17, attribution:'Imágenes © Esri'}).addTo(map);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',{maxZoom:19, maxNativeZoom:19, opacity:.8}).addTo(map);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19, maxNativeZoom:19}).addTo(map);
+L.circle(CENTRO,{radius:RADIO_ZONA,color:'#ffc61a',weight:2,dashArray:'8 8',fill:false,interactive:false}).addTo(map);
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const gateSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="#16191c" stroke-width="2.6"><path d="M3 4v16M21 4v16M3 8h18M3 16h18M3 8l18 8"/></svg>';
+const gateIcon = (sel, nueva) => L.divIcon({className:'',html:`<div class="gate${nueva?' nueva':''}${sel?' sel':''}">${gateSvg}</div>`,iconSize:[30,30],iconAnchor:[15,15]});
+const ruta = t => `https://www.google.com/maps/dir/?api=1&destination=${t.lat},${t.lng}&travelmode=driving`;
+const km = m => m < 1000 ? Math.round(m)+' m' : (m/1000).toFixed(1).replace('.',',')+' km';
+
+let markers = {}, selected = null, fireMk = null, meMk = null, meLatLng = null, mode = null, pending = null, pendMk = null;
+
+function draw(){
+  Object.values(markers).forEach(m => m.remove()); markers = {};
+  list.forEach(t => {
+    const m = L.marker([t.lat,t.lng],{icon:gateIcon(t.id===selected, t.verificada===false)}).addTo(map)
+      .bindTooltip(esc(t.campo),{permanent:true,direction:'top',offset:[0,-16],className:'lbl'})
+      .on('click', () => { if(mode) return; show(t.id); });
+    markers[t.id] = m;
+  });
+  const nuevas = list.filter(t => t.verificada===false).length;
+  $('count').textContent = list.length + (list.length===1?' tranquera':' tranqueras') + (nuevas ? ` · ${nuevas} nueva${nuevas>1?'s':''}` : '');
+}
+
+// Centra un punto en la parte del mapa que no tapa el panel
+function focusAbove(ll, zoom){
+  const z = Math.max(map.getZoom(), zoom || 15);
+  const free = window.innerHeight - $('sheet').offsetHeight;
+  const p = map.project(ll, z).add([0, window.innerHeight/2 - Math.max(free/2 + 40, 120)]);
+  map.setView(map.unproject(p, z), z);
+}
+
+// ---------- Hoja inferior ----------
+function open(html){ $('sheetBody').innerHTML = html; $('sheet').classList.add('open'); }
+function closeSheet(){ $('sheet').classList.remove('open'); selected = null; draw(); if(pendMk){pendMk.remove();pendMk=null;} }
+$('close').onclick = closeSheet;
+
+function show(id){
+  const t = list.find(x => x.id===id); if(!t) return;
+  selected = id; draw();
+  const dist = meLatLng ? ` · a ${km(map.distance(meLatLng,[t.lat,t.lng]))} de vos` : '';
+  open(`
+    <h2>${esc(t.campo)}${t.verificada===false?'<span class="tag">Nueva</span>':''}</h2>
+    <p class="sub">${esc(t.dueno)||'Dueño sin cargar'}${dist}</p>
+    ${t.verificada===false?`<div class="acts" style="margin-bottom:12px"><button class="sec" id="verif" style="grid-column:1/-1;border-color:#ff8a1f">La cargó un productor · Marcar como verificada</button></div>`:''}
+    <ul class="facts">
+      <li><b>Candado</b>${t.candado==='si'?`<span class="warn">Sí, tiene candado</span>`:t.candado==='no'?'No tiene':'Sin dato'}</li>
+      ${t.llave?`<li><b>Quién tiene la llave</b>${esc(t.llave)}</li>`:''}
+      <li><b>Teléfono</b>${t.tel?esc(t.tel):'Sin cargar'}</li>
+      ${t.notas?`<li><b>Cómo entrar</b>${esc(t.notas)}</li>`:''}
+      <li><b>Coordenadas</b>${t.lat.toFixed(5)}, ${t.lng.toFixed(5)}</li>
+    </ul>
+    <div class="acts">
+      <a class="go" href="${ruta(t)}" target="_blank" rel="noopener">Cómo llegar (Google Maps)</a>
+      ${t.tel?`<a class="sec" style="grid-column:1/-1" href="tel:${esc(t.tel.replace(/[^\d+]/g,''))}">Llamar ${esc(t.tel)}</a>`:''}
+      <button class="sec" id="edit">Editar</button>
+      <button class="sec danger" id="del">Borrar</button>
+    </div>`);
+  focusAbove([t.lat,t.lng]);
+  $('edit').onclick = () => form(t);
+  if($('verif')) $('verif').onclick = async () => {
+    const {data, error} = await sb.from('tranqueras').update({verificada:true}).eq('id', id).select(FIELDS).single();
+    if(error) return toast('No se pudo. Revisá la conexión.');
+    list = list.map(x => x.id===id ? data : x); save(); show(id); toast('Tranquera verificada');
+  };
+  $('del').onclick = async () => {
+    if($('del').dataset.ok){
+      const {error} = await sb.from('tranqueras').delete().eq('id', id);
+      if(error) return toast('No se pudo borrar. Revisá la conexión.');
+      list = list.filter(x=>x.id!==id); save(); closeSheet(); toast('Tranquera borrada');
+    }
+    else { $('del').dataset.ok = 1; $('del').textContent = 'Tocá otra vez para borrar'; }
+  };
+}
+
+// ---------- Cargar / editar tranquera ----------
+function form(t){
+  const nuevo = !t;
+  t = t || {campo:'', dueno:'', tel:'', candado:'', llave:'', notas:'', lat:pending.lat, lng:pending.lng};
+  open(`
+    <h2>${nuevo?'Nueva tranquera':'Editar tranquera'}</h2>
+    <form id="f">
+      <div class="pos" id="pos">Ubicación: ${t.lat.toFixed(5)}, ${t.lng.toFixed(5)}${nuevo?' · podés arrastrar el punto en el mapa':''}</div>
+      <label>Nombre del campo *<input name="campo" required value="${esc(t.campo)}" placeholder="Ej: La Esperanza"></label>
+      <label>Dueño o encargado<input name="dueno" value="${esc(t.dueno)}"></label>
+      <label>Teléfono<input name="tel" type="tel" inputmode="tel" value="${esc(t.tel)}"></label>
+      <label>¿Tiene candado?
+        <select name="candado">
+          <option value="" ${!t.candado?'selected':''}>No sé</option>
+          <option value="si" ${t.candado==='si'?'selected':''}>Sí</option>
+          <option value="no" ${t.candado==='no'?'selected':''}>No</option>
+        </select></label>
+      <label>¿Quién tiene la llave?<input name="llave" value="${esc(t.llave)}"></label>
+      <label>Cómo entrar / notas<textarea name="notas" rows="3">${esc(t.notas)}</textarea></label>
+      <button class="save" type="submit">Guardar tranquera</button>
+    </form>`);
+  $('f').onsubmit = async e => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(e.target));
+    const row = {campo:d.campo.trim(), dueno:d.dueno.trim(), tel:d.tel.trim(), candado:d.candado,
+                 llave:d.llave.trim(), notas:d.notas.trim(), lat:t.lat, lng:t.lng, verificada:true};
+    if(pendMk){ const p = pendMk.getLatLng(); row.lat = p.lat; row.lng = p.lng; }
+    const btn = e.target.querySelector('.save'); btn.disabled = true; btn.textContent = 'Guardando…';
+    const {data, error} = await (nuevo
+      ? sb.from('tranqueras').insert(row).select(FIELDS).single()
+      : sb.from('tranqueras').update(row).eq('id', t.id).select(FIELDS).single());
+    if(error){ btn.disabled = false; btn.textContent = 'Guardar tranquera'; return toast('No se pudo guardar. Revisá la conexión.'); }
+    if(pendMk){ pendMk.remove(); pendMk = null; }
+    if(nuevo) list.push(data); else list = list.map(x => x.id===data.id ? data : x);
+    save(); show(data.id); toast('Tranquera guardada');
+  };
+}
+
+function startAdd(latlng){
+  pending = latlng;
+  if(pendMk) pendMk.remove();
+  pendMk = L.marker(latlng,{icon:gateIcon(true),draggable:true}).addTo(map)
+    .on('drag', e => { const p = e.target.getLatLng(); const el = $('pos'); if(el) el.textContent = `Ubicación: ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)} · podés arrastrar el punto en el mapa`; });
+  form(null);
+  focusAbove(latlng, 16);
+}
+
+$('btnAdd').onclick = () => {
+  setMode(null);
+  open(`
+    <h2>Nueva tranquera</h2>
+    <p class="sub">¿Dónde está la tranquera?</p>
+    <div class="acts">
+      <button class="go" id="aGps">Estoy parado en la tranquera (usar GPS)</button>
+      <button class="sec" id="aMap" style="grid-column:1/-1">Marcarla tocando el mapa</button>
+    </div>`);
+  $('aGps').onclick = () => locate(p => startAdd(p), true);
+  $('aMap').onclick = () => { $('sheet').classList.remove('open'); setMode('add'); };
+};
+
+// ---------- Modo incendio ----------
+function setMode(m){
+  mode = m;
+  $('btnFire').classList.toggle('on', m==='fire');
+  $('btnFire').textContent = m==='fire' ? 'Cancelar' : 'Marcar incendio';
+  $('hint').style.display = m ? 'block' : 'none';
+  $('hint').textContent = m==='fire' ? 'Tocá el mapa donde está el fuego' : 'Tocá el mapa donde está la tranquera';
+  $('hint').style.background = m==='add' ? 'var(--gate)' : 'var(--red)';
+  $('hint').style.color = m==='add' ? '#16191c' : '#fff';
+}
+$('btnFire').onclick = () => setMode(mode==='fire' ? null : 'fire');
+
+function fireAt(latlng){
+  if(fireMk) fireMk.remove();
+  fireMk = L.marker(latlng,{icon:L.divIcon({className:'',html:'<div class="fire"></div>',iconSize:[40,40],iconAnchor:[20,20]})}).addTo(map)
+    .on('click', () => fireAt(fireMk.getLatLng()));
+  const near = list.map(t => ({t, d:map.distance(latlng,[t.lat,t.lng])})).sort((a,b)=>a.d-b.d).slice(0,3);
+  open(`
+    <h2>Incendio marcado</h2>
+    <p class="sub">${near.length?'Tranqueras más cercanas al fuego':'No hay tranqueras cargadas todavía'}</p>
+    <div class="near">${near.map((n,i)=>`
+      <div class="row">
+        <span class="n">${i+1}</span>
+        <button class="t" data-id="${esc(n.t.id)}" style="background:none;text-align:left;padding:0;min-height:44px">${esc(n.t.campo)}<span>a ${km(n.d)} del fuego${n.t.candado==='si'?' · con candado':''}</span></button>
+        <a href="${ruta(n.t)}" target="_blank" rel="noopener">Ir</a>
+      </div>`).join('')}</div>
+    <div class="acts"><button class="sec danger" id="clrFire" style="grid-column:1/-1">Quitar marca de incendio</button></div>`);
+  if(near.length) map.fitBounds(L.latLngBounds([latlng, ...near.map(n=>[n.t.lat,n.t.lng])]),
+    {paddingTopLeft:[40,150], paddingBottomRight:[40, $('sheet').offsetHeight + 30]});
+  document.querySelectorAll('.near .t').forEach(b => b.onclick = () => show(b.dataset.id));
+  $('clrFire').onclick = () => { fireMk.remove(); fireMk = null; closeSheet(); };
+}
+
+map.on('click', e => {
+  if(mode==='fire'){ setMode(null); fireAt(e.latlng); }
+  else if(mode==='add'){ setMode(null); startAdd(e.latlng); }
+});
+
+// ---------- Buscar ----------
+const norm = s => String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+$('q').oninput = () => {
+  const q = norm($('q').value.trim());
+  const r = $('results');
+  if(!q){ r.style.display='none'; return; }
+  const hits = list.filter(t => norm(t.campo+' '+t.dueno+' '+t.notas).includes(q)).slice(0,8);
+  r.innerHTML = hits.length ? hits.map(t=>`<button data-id="${esc(t.id)}">${esc(t.campo)}<span>${esc(t.dueno)||'Dueño sin cargar'}</span></button>`).join('')
+    : '<button disabled>No se encontró ningún campo</button>';
+  r.style.display = 'block';
+  r.querySelectorAll('button[data-id]').forEach(b => b.onclick = () => { r.style.display='none'; $('q').value=''; $('q').blur(); show(b.dataset.id); });
+};
+
+// ---------- Mi ubicación ----------
+function locate(cb, precise){
+  if(!navigator.geolocation){ toast('Este dispositivo no tiene GPS'); return; }
+  toast('Buscando tu ubicación…');
+  navigator.geolocation.getCurrentPosition(p => {
+    meLatLng = L.latLng(p.coords.latitude, p.coords.longitude);
+    if(meMk) meMk.remove();
+    meMk = L.marker(meLatLng,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[18,18],iconAnchor:[9,9]}),interactive:false}).addTo(map);
+    toast(`Ubicación encontrada (±${Math.round(p.coords.accuracy)} m)`);
+    cb ? cb(meLatLng) : map.setView(meLatLng, 15);
+  }, () => toast('No se pudo obtener la ubicación. Activá el GPS.'), {enableHighAccuracy:!!precise, timeout:15000, maximumAge:precise?0:60000});
+}
+$('btnMe').onclick = () => locate();
+$('btnZone').onclick = () => map.setView(CENTRO, 12);
+$('zIn').onclick = () => map.zoomIn();
+$('zOut').onclick = () => map.zoomOut();
+
+let tt;
+function toast(msg){ const el=$('toast'); el.textContent=msg; el.style.display='block'; clearTimeout(tt); tt=setTimeout(()=>el.style.display='none',2600); }
+
+// ---------- Cuentas y acceso ----------
+const traducir = err => {
+  const m = String(err?.message || err || '');
+  if(/invalid login/i.test(m)) return 'Email o contraseña incorrectos.';
+  if(/already registered/i.test(m)) return 'Ese email ya tiene cuenta: tocá "Entrar".';
+  if(/at least 6|password should/i.test(m)) return 'La contraseña tiene que tener al menos 6 caracteres.';
+  if(/email address .* is invalid/i.test(m)) return 'Ese email no es válido. Revisalo.';
+  if(/rate limit/i.test(m)) return 'Demasiados intentos. Probá de nuevo en un rato.';
+  if(/not confirmed/i.test(m)) return 'Falta confirmar el mail. Revisá tu correo.';
+  if(/fetch|network/i.test(m)) return 'No hay conexión a internet.';
+  return 'No se pudo: ' + m;
+};
+
+function loginView(tab = 'entrar', msg = '', v = {}){
+  $('login').style.display = 'block';
+  const alta = tab === 'alta';
+  $('loginBox').innerHTML = `
+    <img class="escudo" src="escudo-escuela.png" alt="Escudo de la Escuela Secundaria Agraria N.º 1 de Goyena">
+    <h2>Tranqueras Goyena</h2>
+    <p>Bomberos Voluntarios de Goyena. Entrá con tu cuenta para ver las tranqueras.</p>
+    <div class="tabs">
+      <button type="button" data-t="entrar" class="${alta?'':'on'}">Entrar</button>
+      <button type="button" data-t="alta" class="${alta?'on':''}">Soy nuevo</button>
+    </div>
+    <form id="lf">
+      ${alta?`<label>Nombre y apellido<input name="nombre" required minlength="2" maxlength="80" autocomplete="name" value="${esc(v.nombre)}"></label>`:''}
+      <label>Email<input name="email" type="email" required autocomplete="email" value="${esc(v.email)}"></label>
+      <label>Contraseña<input name="pass" type="password" required minlength="6" autocomplete="${alta?'new-password':'current-password'}"></label>
+      <div class="err">${esc(msg)}</div>
+      <button class="save" type="submit">${alta?'Pedir acceso':'Entrar'}</button>
+    </form>
+    ${alta?'<p class="note">El jefe del cuartel tiene que aprobarte antes de que puedas ver el mapa.</p>':''}`;
+  $('loginBox').querySelectorAll('.tabs button').forEach(b => b.onclick = () => loginView(b.dataset.t));
+  $('lf').onsubmit = async e => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(e.target));
+    const btn = e.target.querySelector('.save'); btn.disabled = true; btn.textContent = 'Un momento…';
+    const r = alta
+      ? await sb.auth.signUp({email:d.email.trim(), password:d.pass, options:{data:{nombre:d.nombre.trim()}}})
+      : await sb.auth.signInWithPassword({email:d.email.trim(), password:d.pass});
+    if(r.error) return loginView(tab, traducir(r.error), d);
+    if(!r.data.session) return loginView('entrar', 'Te mandamos un mail para confirmar la cuenta. Confirmalo y después entrá.');
+    enter();
+  };
+}
+
+function waitingView(){
+  $('login').style.display = 'block';
+  $('loginBox').innerHTML = `
+    <h2>Pedido enviado</h2>
+    <p>Hola ${esc(me?.nombre)}. El jefe del cuartel tiene que aprobarte. Cuando te avise, tocá "Revisar".</p>
+    <button class="save" id="rev">Revisar</button>
+    <button class="sec" id="out">Salir</button>`;
+  $('rev').onclick = enter;
+  $('out').onclick = logout;
+}
+
+async function enter(){
+  const {data:{session}} = await sb.auth.getSession();
+  if(!session) return loginView();
+  const uid = session.user.id;
+  let {data, error} = await sb.from('miembros').select('user_id,nombre,aprobado,admin').eq('user_id', uid).maybeSingle();
+  if(error){
+    // Sin señal: si este celular ya estaba aprobado, se usa la copia guardada
+    let ok = null; try { ok = localStorage.getItem(OKKEY); } catch(e){}
+    if(ok === uid){ me = {user_id:uid, nombre:'', aprobado:true, admin:false}; return startApp(); }
+    return loginView('entrar', 'Sin conexión. Conectate a internet para entrar la primera vez.');
+  }
+  if(!data){
+    const nombre = session.user.user_metadata?.nombre || session.user.email;
+    const ins = await sb.from('miembros').insert({user_id:uid, nombre}).select('user_id,nombre,aprobado,admin').single();
+    if(ins.error) return loginView('entrar', traducir(ins.error));
+    data = ins.data;
+  }
+  me = data;
+  if(!me.aprobado){ try { localStorage.removeItem(OKKEY); } catch(e){} return waitingView(); }
+  try { localStorage.setItem(OKKEY, uid); } catch(e){}
+  startApp();
+}
+
+async function load(){
+  const {data, error} = await sb.from('tranqueras').select(FIELDS).order('campo');
+  if(error) return toast('Sin conexión: se muestran las tranqueras guardadas');
+  list = data; save(); draw();
+}
+
+let started = false;
+function startApp(){
+  $('login').style.display = 'none';
+  draw(); load();
+  if(started) return;
+  started = true;
+  setInterval(() => { if(me?.aprobado && !document.hidden) load(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if(!document.hidden && me?.aprobado) load(); });
+}
+
+async function logout(){
+  await sb.auth.signOut();
+  try { localStorage.removeItem(OKKEY); localStorage.removeItem(CACHE); } catch(e){}
+  me = null; list = []; draw(); $('sheet').classList.remove('open'); loginView();
+}
+
+$('btnCuenta').onclick = () => {
+  setMode(null);
+  open(`
+    <h2>${esc(me?.nombre || 'Mi cuenta')}</h2>
+    <p class="sub">${me?.admin ? 'Administrador del cuartel' : 'Bombero'}</p>
+    <div id="adm"></div>
+    <div class="acts">
+      <button class="sec" id="reload">Actualizar tranqueras</button>
+      <button class="sec danger" id="logout">Salir</button>
+    </div>`);
+  $('reload').onclick = async () => { await load(); toast('Tranqueras actualizadas'); };
+  $('logout').onclick = logout;
+  if(me?.admin) renderAdm();
+};
+
+async function renderAdm(){
+  const el = $('adm'); if(!el) return;
+  const {data, error} = await sb.from('miembros').select('user_id,nombre,aprobado,admin,created_at').order('aprobado').order('created_at');
+  if(error){ el.innerHTML = '<p class="sub">Sin conexión</p>'; return; }
+  const pend = data.filter(m => !m.aprobado).length;
+  el.innerHTML = `
+    <p class="sub">Bomberos: ${data.length}${pend ? ` · <b style="color:var(--gate)">${pend} esperando aprobación</b>` : ''}</p>
+    <div class="near">${data.map(m => `
+      <div class="row" style="grid-template-columns:minmax(0,1fr) auto">
+        <div class="t">${esc(m.nombre)}<span>${m.aprobado ? (m.admin ? 'Administrador' : 'Aprobado') : 'Pide acceso'}</span></div>
+        <div class="btns">${m.user_id === me.user_id ? '' : m.aprobado
+          ? `<button class="sec danger" data-q="${esc(m.user_id)}">Quitar</button>`
+          : `<button class="okb" data-a="${esc(m.user_id)}">Aprobar</button><button class="sec danger" data-q="${esc(m.user_id)}">Rechazar</button>`}</div>
+      </div>`).join('')}</div>`;
+  el.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
+    const {error} = await sb.from('miembros').update({aprobado:true}).eq('user_id', b.dataset.a);
+    if(error) return toast('No se pudo aprobar');
+    toast('Bombero aprobado'); renderAdm();
+  });
+  el.querySelectorAll('[data-q]').forEach(b => b.onclick = async () => {
+    if(!b.dataset.ok){ b.dataset.ok = 1; b.textContent = '¿Seguro?'; return; }
+    const {error} = await sb.from('miembros').delete().eq('user_id', b.dataset.q);
+    if(error) return toast('No se pudo quitar');
+    renderAdm();
+  });
+}
+
+draw();
+enter();
+}
+</script>
+</body>
+</html>
