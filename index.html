@@ -48,7 +48,7 @@ h1 small{display:block;font:500 13px Inter;color:var(--mute);margin-top:3px}
 #btnFire{background:var(--red);color:#fff;font-size:17px;min-height:60px}
 #btnFire.on{background:#fff;color:var(--red)}
 #btnAdd{background:var(--gate);color:#16191c;font-size:16px;min-height:60px}
-.hint{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 132px);z-index:1000;background:var(--red);color:#fff;font-weight:600;text-align:center;padding:12px;border-radius:12px;display:none}
+.hint{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 172px);z-index:1000;background:var(--red);color:#fff;font-weight:600;text-align:center;padding:12px;border-radius:12px;display:none}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:1100;background:var(--bg);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);max-height:78vh;overflow-y:auto;transform:translateY(105%);transition:transform .22s ease;box-shadow:0 -10px 30px #0008}
 .sheet.open{transform:none}
 .sheet h2{font:700 24px/1.1 'Inter Tight',sans-serif;margin:0 40px 4px 0}
@@ -73,12 +73,23 @@ form input,form textarea,form select{background:var(--panel);border:1px solid va
 .pos{font-size:14px;color:var(--mute);background:var(--panel);border-radius:10px;padding:10px 12px}
 .save{background:var(--gate);color:#16191c;font-size:17px;min-height:56px}
 .note{font-size:13px;color:var(--mute);margin:10px 0 0}
-.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 140px);transform:translateX(-50%);z-index:1200;background:#fff;color:#16191c;font-weight:600;padding:10px 16px;border-radius:99px;display:none}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 180px);transform:translateX(-50%);z-index:1200;background:#fff;color:#16191c;font-weight:600;padding:10px 16px;border-radius:99px;display:none}
 .gate{width:30px;height:30px;border-radius:8px;background:var(--gate);border:3px solid #16191c;box-shadow:0 2px 6px #000a;display:grid;place-items:center}
 .gate svg{width:18px;height:18px}
 .gate.sel{background:#fff;transform:scale(1.25)}
 .gate.nueva{background:#ff8a1f;border-color:#fff}
 .dot{width:14px;height:14px;border-radius:50%;background:var(--gate);border:2px solid #16191c;box-shadow:0 0 0 1px #fff8}
+.clima{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px 12px}
+.clima b{font-weight:600}
+.clima .riesgo{background:var(--red);color:#fff;font-weight:700;border-radius:99px;padding:1px 9px;font-size:13px}
+.agua{width:26px;height:26px;display:grid;place-items:center}
+.agua i{display:block;width:13px;height:13px;background:#2f8cff;border:2px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 1px 4px #000a}
+.agua.nueva i{background:#8fc2ff}
+.agua.sel i{width:22px;height:22px}
+.flecha{width:150px;height:150px;pointer-events:none}
+.viento{background:#16233a;border:1px solid #2f8cff;border-radius:12px;padding:10px 12px;margin-bottom:12px}
+.viento b{display:block;font-size:17px}
+.viento span{color:var(--mute);font-size:14px}
 .dot.nueva{background:#ff8a1f;border-color:#fff}
 .grupo{width:40px;height:40px;border-radius:50%;background:#16191cdd;border:3px solid var(--gate);color:#fff;font:700 15px Inter,sans-serif;display:grid;place-items:center;box-shadow:0 2px 8px #000a}
 .grupo.g2{width:48px;height:48px;font-size:16px}
@@ -117,6 +128,7 @@ form input,form textarea,form select{background:var(--panel);border:1px solid va
     <input id="q" type="search" placeholder="Buscar campo o dueño…" autocomplete="off" aria-label="Buscar campo o dueño">
     <div id="results"></div>
   </div>
+  <div class="clima" id="clima" aria-live="polite">Cargando clima…</div>
 </header>
 
 <div class="hint" id="hint">Tocá el mapa donde está el fuego</div>
@@ -163,6 +175,10 @@ let list = [];
 try { list = JSON.parse(localStorage.getItem(CACHE)) || []; } catch(e){}
 const save = () => { try { localStorage.setItem(CACHE, JSON.stringify(list)); } catch(e){} };
 let me = null;
+const CACHE_A = 'tranqueras-goyena-aguas', CACHE_F = 'tranqueras-goyena-fuegos';
+let aguas = [], fuegos = [];
+try { aguas = JSON.parse(localStorage.getItem(CACHE_A)) || []; fuegos = JSON.parse(localStorage.getItem(CACHE_F)) || []; } catch(e){}
+const saveAF = () => { try { localStorage.setItem(CACHE_A, JSON.stringify(aguas)); localStorage.setItem(CACHE_F, JSON.stringify(fuegos)); } catch(e){} };
 
 // ---------- Mapa ----------
 const map = L.map('map',{zoomControl:false,attributionControl:true}).setView(CENTRO, 12);
@@ -193,6 +209,8 @@ const grupos = L.markerClusterGroup({
   }
 }).addTo(map);
 let cerca = map.getZoom() >= CERCA;
+const capaAF = L.layerGroup().addTo(map);
+const TIPO = {molino:'Molino', tanque:'Tanque australiano', represa:'Represa o laguna', otro:'Fuente de agua'};
 map.on('zoomend', () => { const c = map.getZoom() >= CERCA; if(c !== cerca){ cerca = c; draw(); } });
 
 function draw(){
@@ -206,6 +224,15 @@ function draw(){
     if(sel) m.addTo(map); else grupos.addLayer(m);
     markers[t.id] = m;
   });
+  capaAF.clearLayers();
+  aguas.forEach(a => {
+    const sel = a.id === selected;
+    const m = L.marker([a.lat,a.lng], {icon: L.divIcon({className:'', html:`<div class="agua${a.verificada===false?' nueva':''}${sel?' sel':''}"><i></i></div>`, iconSize:[26,26], iconAnchor:[13,13]})})
+      .on('click', () => { if(mode) return; showAgua(a.id); }).addTo(capaAF);
+    if(cerca || sel) m.bindTooltip(TIPO[a.tipo] || 'Agua', {permanent:true, direction:'top', offset:[0,-12], className:'lbl'});
+  });
+  fuegos.forEach(f => L.marker([f.lat,f.lng], {zIndexOffset:2000, icon:L.divIcon({className:'', html:'<div class="fire"></div>', iconSize:[40,40], iconAnchor:[20,20]})})
+    .on('click', () => { if(mode) return; showFuego(f.id); }).addTo(capaAF));
   const nuevas = list.filter(t => t.verificada===false).length;
   $('count').textContent = nuevas ? `${list.length} · ${nuevas} nueva${nuevas>1?'s':''}` : list.length + (list.length===1?' tranquera':' tranqueras');
 }
@@ -220,7 +247,7 @@ function focusAbove(ll, zoom){
 
 // ---------- Hoja inferior ----------
 function open(html){ $('sheetBody').innerHTML = html; $('sheet').classList.add('open'); }
-function closeSheet(){ $('sheet').classList.remove('open'); selected = null; draw(); if(pendMk){pendMk.remove();pendMk=null;} }
+function closeSheet(){ if(flechaMk){ flechaMk.remove(); flechaMk = null; } $('sheet').classList.remove('open'); selected = null; draw(); if(pendMk){pendMk.remove();pendMk=null;} }
 $('close').onclick = closeSheet;
 
 function show(id){
@@ -333,25 +360,109 @@ function setMode(m){
 }
 $('btnFire').onclick = () => setMode(mode==='fire' ? null : 'fire');
 
-function fireAt(latlng){
-  if(fireMk) fireMk.remove();
-  fireMk = L.marker(latlng,{icon:L.divIcon({className:'',html:'<div class="fire"></div>',iconSize:[40,40],iconAnchor:[20,20]})}).addTo(map)
-    .on('click', () => fireAt(fireMk.getLatLng()));
-  const near = list.map(t => ({t, d:map.distance(latlng,[t.lat,t.lng])})).sort((a,b)=>a.d-b.d).slice(0,3);
+// ---------- Clima y viento (Open-Meteo, gratis y sin cuenta) ----------
+const RUMBO = ['norte','noreste','este','sureste','sur','suroeste','oeste','noroeste'];
+const rumbo = g => RUMBO[Math.round(g / 45) % 8];
+async function clima(lat, lng){
+  const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lng.toFixed(3)}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=kmh&timezone=auto`);
+  if(!r.ok) throw new Error('clima');
+  return (await r.json()).current;
+}
+// Regla 30-30-30 de los brigadistas: más de 30 °C, menos de 30 % de humedad y viento de más de 30 km/h
+const riesgo = c => c.temperature_2m >= 30 && c.relative_humidity_2m <= 30 && Math.max(c.wind_speed_10m, c.wind_gusts_10m * .7) >= 30;
+async function climaArriba(){
+  try {
+    const c = await clima(CENTRO[0], CENTRO[1]);
+    $('clima').innerHTML = `<span>Viento del <b>${rumbo(c.wind_direction_10m)}</b> ${Math.round(c.wind_speed_10m)} km/h</span><span><b>${Math.round(c.temperature_2m)}°</b></span><span>Humedad <b>${Math.round(c.relative_humidity_2m)}%</b></span>${riesgo(c) ? '<span class="riesgo">Riesgo alto de incendio</span>' : ''}`;
+  } catch(e){ $('clima').textContent = 'Clima no disponible sin señal'; }
+}
+
+let flechaMk = null;
+function flecha(lat, lng, haciaGrados){
+  if(flechaMk) flechaMk.remove();
+  flechaMk = L.marker([lat,lng], {interactive:false, zIndexOffset:1500, icon:L.divIcon({className:'', iconSize:[150,150], iconAnchor:[75,75],
+    html:`<svg class="flecha" viewBox="0 0 150 150" style="transform:rotate(${haciaGrados}deg)"><path d="M75 75V12" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M75 75V12" stroke="#2f8cff" stroke-width="5" stroke-linecap="round"/><path d="M58 30 75 6l17 24Z" fill="#2f8cff" stroke="#fff" stroke-width="3"/></svg>`})}).addTo(map);
+}
+
+const hace = iso => { const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? 'recién' : m < 60 ? `hace ${m} min` : `hace ${Math.round(m/60)} h`; };
+
+async function fireAt(latlng){
+  const {data, error} = await sb.from('incendios').insert({lat:latlng.lat, lng:latlng.lng, creado_por: me?.nombre || ''}).select(FIELDS_F).single();
+  if(error) return toast('No se pudo avisar el incendio. Revisá la señal.');
+  fuegos.push(data); vistos?.add(data.id); saveAF(); draw();
+  toast('Incendio marcado: lo ven todos los bomberos');
+  showFuego(data.id);
+}
+
+function showFuego(id){
+  const f = fuegos.find(x => x.id === id); if(!f) return;
+  const ll = [f.lat, f.lng];
+  const near = list.map(t => ({t, d:map.distance(ll,[t.lat,t.lng])})).sort((a,b)=>a.d-b.d).slice(0,3);
+  const agua = aguas.map(a => ({a, d:map.distance(ll,[a.lat,a.lng])})).sort((a,b)=>a.d-b.d).slice(0,2);
   open(`
-    <h2>Incendio marcado</h2>
-    <p class="sub">${near.length?'Tranqueras más cercanas al fuego':'No hay tranqueras cargadas todavía'}</p>
+    <h2>Incendio activo</h2>
+    <p class="sub">Marcado ${hace(f.created_at)}${f.creado_por ? ' por ' + esc(f.creado_por) : ''}</p>
+    <div class="viento" id="vto"><b>Buscando el viento…</b></div>
+    <p class="sub">${near.length ? 'Tranqueras más cercanas' : 'No hay tranqueras cargadas todavía'}</p>
     <div class="near">${near.map((n,i)=>`
       <div class="row">
         <span class="n">${i+1}</span>
         <button class="t" data-id="${esc(n.t.id)}" style="background:none;text-align:left;padding:0;min-height:44px">${esc(n.t.campo)}<span>a ${km(n.d)} del fuego${n.t.candado==='si'?' · con candado':''}</span></button>
         <a href="${ruta(n.t)}" target="_blank" rel="noopener">Ir</a>
       </div>`).join('')}</div>
-    <div class="acts"><button class="sec danger" id="clrFire" style="grid-column:1/-1">Quitar marca de incendio</button></div>`);
-  if(near.length) map.fitBounds(L.latLngBounds([latlng, ...near.map(n=>[n.t.lat,n.t.lng])]),
-    {paddingTopLeft:[40,150], paddingBottomRight:[40, $('sheet').offsetHeight + 30]});
-  document.querySelectorAll('.near .t').forEach(b => b.onclick = () => show(b.dataset.id));
-  $('clrFire').onclick = () => { fireMk.remove(); fireMk = null; closeSheet(); };
+    ${agua.length ? `<p class="sub">Agua más cercana</p><div class="near">${agua.map(n=>`
+      <div class="row">
+        <span class="n" style="background:#2f8cff"><span class="agua"><i style="background:#fff;border-color:#2f8cff"></i></span></span>
+        <button class="t" data-a="${esc(n.a.id)}" style="background:none;text-align:left;padding:0;min-height:44px">${esc(TIPO[n.a.tipo] || 'Agua')}<span>a ${km(n.d)} del fuego</span></button>
+        <a href="${ruta(n.a)}" target="_blank" rel="noopener">Ir</a>
+      </div>`).join('')}</div>` : ''}
+    <div class="acts"><button class="sec danger" id="clrFire" style="grid-column:1/-1">El incendio se apagó</button></div>`);
+  const pts = [ll, ...near.map(n=>[n.t.lat,n.t.lng]), ...agua.map(n=>[n.a.lat,n.a.lng])];
+  if(pts.length > 1) map.fitBounds(L.latLngBounds(pts), {paddingTopLeft:[40,190], paddingBottomRight:[40, $('sheet').offsetHeight + 30], maxZoom:16});
+  else map.setView(ll, 15);
+  document.querySelectorAll('.near .t[data-id]').forEach(b => b.onclick = () => show(b.dataset.id));
+  document.querySelectorAll('.near .t[data-a]').forEach(b => b.onclick = () => showAgua(b.dataset.a));
+  clima(f.lat, f.lng).then(c => {
+    const hacia = (c.wind_direction_10m + 180) % 360;
+    flecha(f.lat, f.lng, hacia);
+    if($('vto')) $('vto').innerHTML = `<b>El fuego avanza hacia el ${rumbo(hacia)}</b><span>Viento del ${rumbo(c.wind_direction_10m)}, ${Math.round(c.wind_speed_10m)} km/h (ráfagas de ${Math.round(c.wind_gusts_10m)}) · ${Math.round(c.temperature_2m)}° · humedad ${Math.round(c.relative_humidity_2m)}%${riesgo(c) ? ' · <b style="display:inline;color:#ff8a80;font-size:14px">riesgo alto</b>' : ''}</span>`;
+  }).catch(() => { if($('vto')) $('vto').innerHTML = '<b>Viento no disponible</b><span>Sin señal para consultar el clima.</span>'; });
+  $('clrFire').onclick = async () => {
+    if(!$('clrFire').dataset.ok){ $('clrFire').dataset.ok = 1; $('clrFire').textContent = 'Tocá otra vez para confirmar'; return; }
+    const {error} = await sb.from('incendios').update({activo:false, cerrado_at:new Date().toISOString()}).eq('id', id);
+    if(error) return toast('No se pudo. Revisá la señal.');
+    fuegos = fuegos.filter(x => x.id !== id); saveAF();
+    if(flechaMk){ flechaMk.remove(); flechaMk = null; }
+    closeSheet(); toast('Incendio cerrado');
+  };
+}
+
+function showAgua(id){
+  const a = aguas.find(x => x.id === id); if(!a) return;
+  selected = id; draw();
+  open(`
+    <h2>${esc(TIPO[a.tipo] || 'Fuente de agua')}${a.verificada===false?'<span class="tag">Nueva</span>':''}</h2>
+    <ul class="facts">
+      ${a.notas ? `<li><b>Notas</b>${esc(a.notas)}</li>` : ''}
+      <li><b>Coordenadas</b>${a.lat.toFixed(5)}, ${a.lng.toFixed(5)}</li>
+    </ul>
+    <div class="acts">
+      <a class="go" href="${ruta(a)}" target="_blank" rel="noopener">Cómo llegar (Google Maps)</a>
+      ${a.verificada===false ? '<button class="sec" id="verA">Marcar verificada</button>' : '<span></span>'}
+      <button class="sec danger" id="delA">Borrar</button>
+    </div>`);
+  focusAbove([a.lat, a.lng]);
+  if($('verA')) $('verA').onclick = async () => {
+    const {error} = await sb.from('aguas').update({verificada:true}).eq('id', id);
+    if(error) return toast('No se pudo. Revisá la señal.');
+    a.verificada = true; saveAF(); showAgua(id); toast('Verificada');
+  };
+  $('delA').onclick = async () => {
+    if(!$('delA').dataset.ok){ $('delA').dataset.ok = 1; $('delA').textContent = 'Tocá otra vez'; return; }
+    const {error} = await sb.from('aguas').delete().eq('id', id);
+    if(error) return toast('No se pudo borrar.');
+    aguas = aguas.filter(x => x.id !== id); saveAF(); closeSheet(); toast('Borrada');
+  };
 }
 
 map.on('click', e => {
@@ -485,10 +596,25 @@ async function enter(){
   startApp();
 }
 
+const FIELDS_F = 'id,lat,lng,creado_por,created_at';
+let vistos = null;
 async function load(){
-  const {data, error} = await sb.from('tranqueras').select(FIELDS).order('campo');
-  if(error) return toast('Sin conexión: se muestran las tranqueras guardadas');
-  list = data; save(); draw();
+  const [t, a, f] = await Promise.all([
+    sb.from('tranqueras').select(FIELDS).order('campo'),
+    sb.from('aguas').select('id,tipo,notas,lat,lng,verificada'),
+    sb.from('incendios').select(FIELDS_F).eq('activo', true).order('created_at')
+  ]);
+  if(t.error) return toast('Sin conexión: se muestran las tranqueras guardadas');
+  list = t.data; save();
+  if(!a.error) aguas = a.data;
+  if(!f.error){
+    // Aviso cuando otro bombero marca un incendio nuevo
+    const nuevo = vistos && f.data.find(x => !vistos.has(x.id));
+    vistos = new Set(f.data.map(x => x.id));
+    fuegos = f.data;
+    if(nuevo){ toast('¡Nuevo incendio marcado!'); try { navigator.vibrate?.([400,200,400]); } catch(e){} showFuego(nuevo.id); }
+  }
+  saveAF(); draw();
 }
 
 let started = false;
@@ -497,13 +623,14 @@ function startApp(){
   draw(); load();
   if(started) return;
   started = true;
-  setInterval(() => { if(me?.aprobado && !document.hidden) load(); }, 60000);
+  setInterval(() => { if(me?.aprobado && !document.hidden) load(); }, 30000);
+  climaArriba(); setInterval(climaArriba, 15 * 60000);
   document.addEventListener('visibilitychange', () => { if(!document.hidden && me?.aprobado) load(); });
 }
 
 async function logout(){
   await sb.auth.signOut();
-  try { localStorage.removeItem(OKKEY); localStorage.removeItem(MEKEY); localStorage.removeItem(CACHE); } catch(e){}
+  try { localStorage.removeItem(OKKEY); localStorage.removeItem(MEKEY); localStorage.removeItem(CACHE); localStorage.removeItem(CACHE_A); localStorage.removeItem(CACHE_F); } catch(e){}
   me = null; list = []; draw(); $('sheet').classList.remove('open'); loginView();
 }
 

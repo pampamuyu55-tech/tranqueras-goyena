@@ -10,6 +10,7 @@
 <style>
 :root{--bg:#fff;--ink:#16191c;--mute:#4a525a;--line:#c9ced3;--gate:#ffc61a;--red:#c8170e;--ok:#1d8a4c;--soft:#f3f4f5}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:19px/1.5 Inter,system-ui,sans-serif}
 button,input,textarea{font:inherit;color:inherit}
@@ -39,6 +40,7 @@ input:focus,textarea:focus{border-color:var(--ink)}
 #map{height:56vh;min-height:300px;border-radius:14px;position:relative}
 .leaflet-control-zoom a{width:52px!important;height:52px!important;line-height:50px!important;font-size:30px!important}
 .cross{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-46px 0 0 -23px;z-index:500;pointer-events:none}
+.agua{border-color:#2f6fd6;color:#1b4fa8}
 .mini{height:260px;border-radius:14px;border:3px solid var(--ok);text-align:left}
 .mini.fin{width:100%;height:240px}
 .pin svg{display:block;filter:drop-shadow(0 2px 3px #0008)}
@@ -63,14 +65,16 @@ input:focus,textarea:focus{border-color:var(--ink)}
   <section class="step on" id="s0">
     <p>Cuando hay un incendio, los bomberos pierden tiempo buscando por dónde entrar a cada campo. Si cargás tu tranquera, llegan más rápido.</p>
     <p class="note">Lleva 1 minuto. No hace falta crear ninguna cuenta.</p>
-    <button class="big" data-go="s1">Empezar</button>
+    <button class="big" data-que="tranquera">Cargar mi tranquera</button>
+    <button class="alt agua" data-que="agua">Cargar una fuente de agua</button>
+    <p class="note">Molino, tanque australiano, represa o laguna: los bomberos los usan para cargar agua.</p>
   </section>
 
   <!-- Paso 1: ubicación -->
   <section class="step" id="s1">
     <span class="paso">Paso 1 de 2</span>
-    <h2>¿Dónde está la tranquera?</h2>
-    <button class="big" id="gps">Estoy parado en la tranquera</button>
+    <h2 id="dondeT">¿Dónde está la tranquera?</h2>
+    <button class="big" id="gps">Estoy parado ahí</button>
     <button class="alt" id="toMap">Prefiero marcarla en el mapa</button>
     <p class="err" id="gpsErr"></p>
   </section>
@@ -78,12 +82,12 @@ input:focus,textarea:focus{border-color:var(--ink)}
   <!-- Paso 1b: mapa -->
   <section class="step" id="s1b">
     <span class="paso">Paso 1 de 2</span>
-    <h2>Mové el mapa hasta que la flecha quede sobre la tranquera</h2>
+    <h2>Mové el mapa hasta que la flecha quede encima del lugar</h2>
     <div id="map">
       <svg class="cross" viewBox="0 0 46 46"><path d="M23 44 9 22a16 16 0 1 1 28 0Z" fill="#c8170e" stroke="#fff" stroke-width="3"/><circle cx="23" cy="16" r="6" fill="#fff"/></svg>
     </div>
     <p class="note">Con dos dedos acercás o alejás el mapa.</p>
-    <button class="go" id="mapOk">La tranquera está acá</button>
+    <button class="go" id="mapOk">Es acá</button>
     <button class="link" data-go="s1">Volver</button>
   </section>
 
@@ -92,8 +96,9 @@ input:focus,textarea:focus{border-color:var(--ink)}
     <span class="paso">Paso 2 de 2</span>
     <div class="ok" id="posOk">Ubicación guardada</div>
     <div class="mini" id="mini" role="img" aria-label="Mapa con la ubicación de la tranquera"></div>
-    <p class="note">El pin rojo muestra dónde quedó la tranquera.</p>
+    <p class="note">El pin rojo muestra el punto que se va a guardar.</p>
     <button class="alt" type="button" id="fix">No es acá, corregir en el mapa</button>
+    <div id="datosT" style="display:grid;gap:16px">
     <h2>Datos del campo</h2>
     <form id="f" novalidate>
       <div style="display:grid;gap:16px">
@@ -114,16 +119,30 @@ input:focus,textarea:focus{border-color:var(--ink)}
         <p class="note">Estos datos solo los ven los Bomberos Voluntarios de Goyena.</p>
       </div>
     </form>
+    </div>
+    <div id="datosA" style="display:grid;gap:16px" hidden>
+      <h2>¿Qué hay en ese lugar?</h2>
+      <div class="yn" id="tipos">
+        <button type="button" data-v="molino" aria-pressed="false">Molino</button>
+        <button type="button" data-v="tanque" aria-pressed="false">Tanque australiano</button>
+        <button type="button" data-v="represa" aria-pressed="false">Represa o laguna</button>
+        <button type="button" data-v="otro" aria-pressed="false">Otro</button>
+      </div>
+      <label>¿Algo más?<small>Opcional. Ej: "el molino no anda" o "entra el camión"</small><textarea id="notasA" rows="2" maxlength="600"></textarea></label>
+      <p class="err" id="aErr"></p>
+      <button class="go" type="button" id="sendA">Enviar a los bomberos</button>
+    </div>
   </section>
 
   <!-- Listo -->
   <section class="step done" id="s3">
     <div class="check"><svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
     <h2>¡Gracias!</h2>
-    <p>Los bomberos ya tienen la ubicación de tu tranquera.</p>
+    <p id="finTit">Los bomberos ya tienen la ubicación de tu tranquera.</p>
     <div class="mini fin" id="mini2" role="img" aria-label="Mapa con la tranquera guardada"></div>
     <p class="note" id="finTxt"></p>
-    <button class="alt" id="otra">Cargar otra tranquera</button>
+    <button class="alt" data-que="tranquera">Cargar otra tranquera</button>
+    <button class="alt agua" data-que="agua">Cargar una fuente de agua</button>
   </section>
 </main>
 
@@ -139,7 +158,7 @@ const GOYENA = [-37.718, -62.607];
 const DENTRO = p => p.lat > -38.30 && p.lat < -37.10 && p.lng > -63.30 && p.lng < -61.90;
 
 const $ = id => document.getElementById(id);
-let pos = null, candado = '', map = null;
+let pos = null, candado = '', map = null, que = 'tranquera', tipo = '';
 
 function go(id){
   document.querySelectorAll('.step').forEach(s => s.classList.toggle('on', s.id === id));
@@ -182,6 +201,8 @@ function mostrarEn(id){
 function setPos(p, como, acc){
   pos = {lat:p.lat, lng:p.lng, acc:acc || 0};
   $('posOk').textContent = como;
+  $('datosT').hidden = que !== 'tranquera';
+  $('datosA').hidden = que !== 'agua';
   go('s2');
   mostrarEn('mini');
 }
@@ -197,12 +218,12 @@ $('gps').onclick = () => {
   if(!navigator.geolocation){ $('gpsErr').textContent = 'Este teléfono no tiene GPS. Marcala en el mapa.'; return; }
   b.disabled = true; b.textContent = 'Buscando tu ubicación…';
   navigator.geolocation.getCurrentPosition(p => {
-    b.disabled = false; b.textContent = 'Estoy parado en la tranquera';
+    b.disabled = false; b.textContent = 'Estoy parado ahí';
     const q = {lat:p.coords.latitude, lng:p.coords.longitude};
-    if(!DENTRO(q)){ $('gpsErr').textContent = 'Tu ubicación queda fuera de la zona de Goyena. Si no estás en la tranquera, marcala en el mapa.'; return; }
+    if(!DENTRO(q)){ $('gpsErr').textContent = 'Tu ubicación queda fuera de la zona de Goyena. Si no estás ahí, marcalo en el mapa.'; return; }
     setPos(q, `Ubicación tomada con el GPS (precisión ${Math.round(p.coords.accuracy)} m)`, p.coords.accuracy);
   }, () => {
-    b.disabled = false; b.textContent = 'Estoy parado en la tranquera';
+    b.disabled = false; b.textContent = 'Estoy parado ahí';
     $('gpsErr').textContent = 'No pudimos ver tu ubicación. Activá la ubicación del teléfono o marcala en el mapa.';
   }, {enableHighAccuracy:true, timeout:20000, maximumAge:0});
 };
@@ -212,7 +233,7 @@ $('mapOk').onclick = () => {
   if(!DENTRO(c)){ alertMsg('Ese punto queda fuera de la zona de Goyena.'); return; }
   setPos(c, 'Ubicación marcada en el mapa');
 };
-function alertMsg(m){ $('mapOk').textContent = m; setTimeout(() => $('mapOk').textContent = 'La tranquera está acá', 2500); }
+function alertMsg(m){ $('mapOk').textContent = m; setTimeout(() => $('mapOk').textContent = 'Es acá', 2500); }
 
 $('yn').querySelectorAll('button').forEach(b => b.onclick = () => {
   candado = b.dataset.v;
@@ -234,15 +255,37 @@ $('f').onsubmit = async e => {
   });
   b.disabled = false; b.textContent = 'Enviar a los bomberos';
   if(error){ $('fErr').textContent = /fetch|network/i.test(error.message) ? 'No hay señal. Probá de nuevo cuando tengas internet; los datos quedan escritos.' : 'No se pudo enviar. Probá de nuevo.'; return; }
+  $('finTit').textContent = 'Los bomberos ya tienen la ubicación de tu tranquera.';
   $('finTxt').textContent = `"${campo}" quedó guardada en este punto.`;
   go('s3');
   mostrarEn('mini2');
 };
 
-$('otra').onclick = () => {
-  $('f').reset(); candado = ''; pos = null; $('llaveL').hidden = true;
-  $('yn').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', false));
+document.querySelectorAll('[data-que]').forEach(b => b.onclick = () => {
+  que = b.dataset.que;
+  $('f').reset(); candado = ''; tipo = ''; pos = null; $('llaveL').hidden = true; $('notasA').value = '';
+  document.querySelectorAll('#yn button, #tipos button').forEach(x => x.setAttribute('aria-pressed', false));
+  $('dondeT').textContent = que === 'agua' ? '¿Dónde está la fuente de agua?' : '¿Dónde está la tranquera?';
+  $('gpsErr').textContent = '';
   go('s1');
+});
+
+$('tipos').querySelectorAll('button').forEach(b => b.onclick = () => {
+  tipo = b.dataset.v;
+  $('tipos').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+});
+const NOMBRE_AGUA = {molino:'El molino', tanque:'El tanque australiano', represa:'La represa', otro:'La fuente de agua'};
+$('sendA').onclick = async () => {
+  if(!tipo){ $('aErr').textContent = 'Tocá qué hay en ese lugar.'; return; }
+  $('aErr').textContent = '';
+  const b = $('sendA'); b.disabled = true; b.textContent = 'Enviando…';
+  const {error} = await sb.from('aguas').insert({tipo, notas:$('notasA').value.trim(), lat:pos.lat, lng:pos.lng, origen:'productor'});
+  b.disabled = false; b.textContent = 'Enviar a los bomberos';
+  if(error){ $('aErr').textContent = /fetch|network/i.test(error.message) ? 'No hay señal. Probá de nuevo cuando tengas internet.' : 'No se pudo enviar. Probá de nuevo.'; return; }
+  $('finTit').textContent = 'Los bomberos ya saben dónde hay agua.';
+  $('finTxt').textContent = `${NOMBRE_AGUA[tipo]} quedó guardado en este punto.`;
+  go('s3');
+  mostrarEn('mini2');
 };
 }
 </script>

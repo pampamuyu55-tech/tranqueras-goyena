@@ -1,5 +1,5 @@
 // Service worker: deja la app y el mapa ya visto disponibles sin señal.
-const APP = 'tranqueras-app-v4';
+const APP = 'tranqueras-app-v5';
 const TILES = 'tranqueras-mapa-v1';
 const MAX_TILES = 4000;
 
@@ -35,7 +35,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
 
   // Datos de Supabase: siempre en vivo (la app ya guarda su propia copia)
-  if(url.hostname.endsWith('supabase.co')) return;
+  if(url.hostname.endsWith('supabase.co') || url.hostname.endsWith('open-meteo.com')) return;
 
   // Mosaicos del mapa satelital: primero lo guardado, si no, de internet y se guarda
   if(url.hostname === 'server.arcgisonline.com'){
